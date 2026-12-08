@@ -1,0 +1,58 @@
+# Local, free infrastructure for the POC.
+#   docker compose up -d                       -> Elasticsearch + Kafka (MongoDB: local install, or --profile mongo)
+#   docker compose --profile ollama up -d      -> also runs Ollama in a container
+#                                                 (skip if Ollama is installed natively)
+# Memory: ES is capped at 512 MB heap so the stack fits on a ~16 GB dev laptop.
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: poc-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      # Absolute free-space watermarks: the default 85/90/95% blocks indexing on a nearly full laptop disk.
+      - cluster.routing.allocation.disk.watermark.low=3gb
+      - cluster.routing.allocation.disk.watermark.high=2gb
+      - cluster.routing.allocation.disk.watermark.flood_stage=1gb
+    ports:
+      - "9200:9200"
+    volumes:
+      - poc_es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -qv '\"status\":\"red\"'"]
+      interval: 10s
+      retries: 30
+
+  # Off by default: the POC uses an already-running local MongoDB (database ott_poc only).
+  # No local Mongo? -> docker compose --profile mongo up -d
+  mongo:
+    image: mongo:7
+    container_name: poc-mongo
+    profiles: ["mongo"]
+    ports:
+      - "27017:27017"
+    volumes:
+      - poc_mongo_data:/data/db
+
+  kafka:
+    # Single-node KRaft broker; advertises localhost:9092 to the host by default.
+    image: apache/kafka:3.8.0
+    container_name: poc-kafka
+    ports:
+      - "9092:9092"
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: poc-ollama
+    profiles: ["ollama"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - poc_ollama_models:/root/.ollama
+
+volumes:
+  poc_es_data:
+  poc_mongo_data:
+  poc_ollama_models:

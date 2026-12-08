@@ -1,0 +1,36 @@
+{
+	"name": "ott-semantic-search-poc",
+	"version": "0.1.0",
+	"description": "Standalone POC: natural-language (semantic + hybrid) search for an OTT catalogue. 100% free and local: Ollama + Elasticsearch 8 kNN + MongoDB + Kafka.",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=18.17"
+	},
+	"scripts": {
+		"start": "node src/server.js",
+		"dev": "node --watch src/server.js",
+		"worker": "node src/workers/content-index.worker.js",
+		"seed": "node scripts/seed.js",
+		"backfill": "node scripts/backfill.js",
+		"embed:compare": "node scripts/compare-embeddings.js",
+		"evaluate": "node scripts/evaluate.js",
+		"field-test": "node scripts/field-test.js",
+		"health": "node scripts/health.js",
+		"test": "node --test",
+		"stack:install": "scripts/local-stack.sh install",
+		"stack:start": "scripts/local-stack.sh start",
+		"stack:stop": "scripts/local-stack.sh stop",
+		"stack:status": "scripts/local-stack.sh status",
+		"stack:pull-model": "OLLAMA_HOST=127.0.0.1:11434 ${OTT_POC_RUNTIME:-$HOME/.local/share/ott-poc-runtime}/ollama/bin/ollama pull ${EMBEDDING_MODEL:-bge-m3}"
+	},
+	"dependencies": {
+		"@elastic/elasticsearch": "^8.15.0",
+		"cors": "^2.8.5",
+		"dotenv": "^16.4.5",
+		"express": "^4.21.1",
+		"helmet": "^7.1.0",
+		"kafkajs": "^2.2.4",
+		"mongodb": "^6.10.0"
+	}
+}
